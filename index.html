@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energyglass Control</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --card: #fffdf9; --ink: #2a2622; --muted: #8a8178;
+    --line: #e4ddd3; --accent: #c8894a; --accent-ink: #fff;
+    --ok: #4f8a5b; --warn: #b5553c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #181614; --card: #221f1c; --ink: #f1ebe3; --muted: #9a9086;
+            --line: #36302b; --accent: #d9a066; --accent-ink: #1b1611; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.4 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 20px 16px 40px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: .02em; }
+  .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+  .dot.on { background: var(--ok); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  h2 { font-size: 12px; font-weight: 600; color: var(--muted); margin: 0 0 10px; text-transform: uppercase; letter-spacing: .08em; }
+  button { font: inherit; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+           border-radius: 10px; padding: 12px 10px; cursor: pointer; text-align: left; min-height: 56px; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: .4; cursor: default; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.active { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button small { display: block; font-size: 12px; opacity: .7; margin-top: 2px; }
+  kbd { font: 11px ui-monospace, monospace; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; opacity: .6; float: right; }
+  .grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  .readout { display: flex; align-items: baseline; gap: 10px; }
+  .angle { font-size: 44px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .track { position: relative; height: 10px; border-radius: 5px; background: var(--line); margin: 12px 0 4px; }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--accent); transition: width .1s linear; }
+  .target { position: absolute; top: -4px; width: 2px; height: 18px; background: var(--ink); opacity: .5; }
+  .scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  #log { font: 12px ui-monospace, monospace; color: var(--muted); max-height: 90px; overflow: auto; white-space: pre-wrap; }
+  .hint { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Energyglass · Servo</h1>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">未连接</span></div>
+  </header>
+
+  <section>
+    <div class="row" style="margin-bottom:10px">
+      <button class="primary" id="connectBtn" style="text-align:center">连接 Energyglass</button>
+    </div>
+    <div class="readout">
+      <div class="angle"><span id="angle">--</span>°</div>
+      <div class="meta">目标 <span id="target">--</span>° · <span id="action">idle</span></div>
+    </div>
+    <div class="track"><div class="fill" id="fill"></div><div class="target" id="targetMark"></div></div>
+    <div class="scale"><span>0° 完全打开 · 满电</span><span>110° 拧紧 · 边界</span></div>
+  </section>
+
+  <section>
+    <h2>演示流程（按讲稿顺序）</h2>
+    <div class="grid">
+      <button data-cmd="P1"><kbd>1</kbd>① 开场 High<small>→ 35°</small></button>
+      <button data-cmd="D75"><kbd>2</kbd>② 疲惫 Drain<small>缓慢收紧 → 75°</small></button>
+      <button data-cmd="D110"><kbd>3</kbd>③ 工作消耗<small>缓慢收紧 → 110°</small></button>
+      <button data-cmd="NUDGE"><kbd>4</kbd>④ 触边提示<small>顶住边界</small></button>
+      <button data-cmd="RECHARGE"><kbd>5</kbd>⑤ 恢复 Recharge<small>平滑展开 → 0°</small></button>
+    </div>
+  </section>
+
+  <section>
+    <h2>档位</h2>
+    <div class="grid">
+      <button data-cmd="P0">满电 Full<small>0°</small></button>
+      <button data-cmd="P1">充足 High<small>35°</small></button>
+      <button data-cmd="P2">疲惫 Low<small>75°</small></button>
+      <button data-cmd="P3">边界 Boundary<small>110°</small></button>
+    </div>
+  </section>
+
+  <section>
+    <h2>动作 / 保护</h2>
+    <div class="grid">
+      <button data-cmd="HOME"><kbd>H</kbd>回正 Home<small>平滑回到 0°</small></button>
+      <button data-cmd="SWEEP" data-long><kbd>S</kbd>完整一圈<small>回正 → 110° → 0°</small></button>
+      <button data-cmd="BREATHE"><kbd>B</kbd>聆听呼吸<small>±5° 往复</small></button>
+      <button data-cmd="STOP"><kbd>Space</kbd>停止 Stop<small>停在当前位置</small></button>
+    </div>
+  </section>
+
+  <section>
+    <h2>手动角度</h2>
+    <div class="row">
+      <input type="range" id="slider" min="0" max="110" step="1" value="0">
+      <span style="flex:0 0 52px; text-align:right; font-variant-numeric: tabular-nums"><span id="sliderVal">0</span>°</span>
+    </div>
+    <p class="hint">松手后发送；舵机会以平滑速度走到该角度。</p>
+  </section>
+
+  <section>
+    <h2>日志</h2>
+    <div id="log"></div>
+  </section>
+</main>
+
+<script>
+const SERVICE_UUID = "a3c10001-6d7e-4f2b-9b1a-2e5f0c8e4b10";
+const CMD_UUID     = "a3c10002-6d7e-4f2b-9b1a-2e5f0c8e4b10";
+const STATE_UUID   = "a3c10003-6d7e-4f2b-9b1a-2e5f0c8e4b10";
+const MAX_ANGLE = 110;
+
+let device = null, cmdChar = null, writing = Promise.resolve();
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+function log(msg) {
+  const t = new Date().toLocaleTimeString();
+  $("log").textContent = `${t}  ${msg}\n` + $("log").textContent.slice(0, 3000);
+}
+
+function setConnected(on) {
+  $("dot").classList.toggle("on", on);
+  $("statusText").textContent = on ? `已连接 ${device?.name ?? ""}` : "未连接";
+  $("connectBtn").textContent = on ? "断开" : "连接 Energyglass";
+  document.querySelectorAll("button[data-cmd], #slider").forEach(b => b.disabled = !on);
+}
+
+// state string from firmware: "angle,target,moving,action"
+function onState(text) {
+  const [a, t, m, act] = text.split(",");
+  const angle = parseFloat(a), target = parseFloat(t), moving = m === "1";
+  $("angle").textContent = isNaN(angle) ? "--" : angle.toFixed(0);
+  $("target").textContent = isNaN(target) ? "--" : target.toFixed(0);
+  $("action").textContent = act || (moving ? "moving" : "idle");
+  $("fill").style.width = `${Math.max(0, Math.min(100, angle / MAX_ANGLE * 100))}%`;
+  $("targetMark").style.left = `${Math.max(0, Math.min(100, target / MAX_ANGLE * 100))}%`;
+  document.querySelectorAll("button[data-long]").forEach(b => b.disabled = moving || !cmdChar);
+  document.querySelectorAll("button[data-cmd]").forEach(b =>
+    b.classList.toggle("active", moving && b.dataset.cmd === act));
+  if (!moving && document.activeElement !== $("slider") && !isNaN(angle)) {
+    $("slider").value = Math.round(angle); $("sliderVal").textContent = Math.round(angle);
+  }
+}
+
+async function connect() {
+  if (!navigator.bluetooth) {
+    alert("这个浏览器不支持 Web Bluetooth。请用电脑或安卓上的 Chrome / Edge 打开（iPhone 用 Bluefy 浏览器）。");
+    return;
+  }
+  try {
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SERVICE_UUID] }, { namePrefix: "Energyglass" }],
+      optionalServices: [SERVICE_UUID],
+    });
+    device.addEventListener("gattserverdisconnected", () => {
+      cmdChar = null; setConnected(false); log("已断开");
+    });
+    log(`连接 ${device.name} …`);
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(SERVICE_UUID);
+    cmdChar = await svc.getCharacteristic(CMD_UUID);
+    const stateChar = await svc.getCharacteristic(STATE_UUID);
+    stateChar.addEventListener("characteristicvaluechanged", e => onState(dec.decode(e.target.value)));
+    await stateChar.startNotifications();
+    onState(dec.decode(await stateChar.readValue()));
+    setConnected(true);
+    log("已连接");
+  } catch (err) {
+    log(`连接失败: ${err.message}`);
+  }
+}
+
+function send(cmd) {
+  if (!cmdChar) return;
+  // serialize writes: Web Bluetooth rejects overlapping GATT operations
+  writing = writing.then(() => cmdChar.writeValueWithResponse(enc.encode(cmd)))
+    .then(() => log(`→ ${cmd}`))
+    .catch(err => log(`发送失败 ${cmd}: ${err.message}`));
+}
+
+$("connectBtn").onclick = () => {
+  if (device?.gatt?.connected) device.gatt.disconnect(); else connect();
+};
+document.querySelectorAll("button[data-cmd]").forEach(b => b.onclick = () => send(b.dataset.cmd));
+$("slider").oninput = e => $("sliderVal").textContent = e.target.value;
+$("slider").onchange = e => send(`A${e.target.value}`);
+
+const keys = { "1": "P1", "2": "D75", "3": "D110", "4": "NUDGE", "5": "RECHARGE",
+               "h": "HOME", "s": "SWEEP", "b": "BREATHE", " ": "STOP" };
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey) return;
+  const cmd = keys[e.key.toLowerCase()];
+  if (!cmd || !cmdChar) return;
+  e.preventDefault();
+  const btn = document.querySelector(`button[data-cmd="${cmd}"]`);
+  if (cmd === "SWEEP" && btn?.disabled) return;
+  send(cmd);
+});
+
+setConnected(false);
+</script>
+</body>
+</html>
