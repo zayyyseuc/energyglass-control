@@ -1,6 +1,6 @@
 // Energyglass — BLE servo controller
 // Board : Seeed Studio XIAO MG24 (Silicon Labs Arduino core)
-// Servo : MG90S, signal on D0, power from VBUS (USB 5V) + GND, 470–1000uF cap across VBUS/GND
+// Servo : MG90S, signal on D1, power from VBUS (USB 5V) + GND, 470–1000uF cap across VBUS/GND
 //
 // Arduino IDE settings:
 //   Tools > Board            : Seeed Studio XIAO MG24 (Sense)
@@ -23,7 +23,7 @@
 #include "ServoPwm.h"
 
 // ---------- tuning ----------
-const int   SERVO_PIN       = D0;
+const int   SERVO_PIN       = D1;
 const float MIN_ANGLE       = 0;     // soft limits; use 2 / 108 if the mechanism stalls at the ends
 const float MAX_ANGLE       = 110;
 const float PRESETS[4]      = {0, 35, 75, 110};
