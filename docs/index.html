@@ -69,32 +69,12 @@
   </section>
 
   <section>
-    <h2>演示流程（按讲稿顺序）</h2>
+    <h2>演示流程</h2>
     <div class="grid">
-      <button data-cmd="P1"><kbd>1</kbd>① 开场 High<small>→ 35°</small></button>
-      <button data-cmd="P2"><kbd>2</kbd>② 疲惫 Drain<small>收紧 → 75°</small></button>
-      <button data-cmd="P3"><kbd>3</kbd>③ 工作消耗<small>收紧 → 130°</small></button>
-      <button data-cmd="NUDGE"><kbd>4</kbd>④ 触边提示<small>顶住边界</small></button>
-      <button data-cmd="RECHARGE"><kbd>5</kbd>⑤ 恢复 Recharge<small>平滑展开 → 0°</small></button>
-    </div>
-  </section>
-
-  <section>
-    <h2>档位</h2>
-    <div class="grid">
-      <button data-cmd="P0">满电 Full<small>0°</small></button>
-      <button data-cmd="P1">充足 High<small>35°</small></button>
-      <button data-cmd="P2">疲惫 Low<small>75°</small></button>
-      <button data-cmd="P3">边界 Boundary<small>130°</small></button>
-    </div>
-  </section>
-
-  <section>
-    <h2>动作 / 保护</h2>
-    <div class="grid">
-      <button data-cmd="HOME"><kbd>H</kbd>回正 Home<small>平滑回到 0°</small></button>
-      <button data-cmd="SWEEP" data-long><kbd>S</kbd>完整一圈<small>回正 → 130° → 0°</small></button>
-      <button data-cmd="BREATHE"><kbd>B</kbd>聆听呼吸<small>±5° 往复</small></button>
+      <button data-cmd="OPEN"><kbd>1</kbd>① 开场<small>130° → 0° → 75°</small></button>
+      <button data-cmd="RELAX"><kbd>2</kbd>② 45° → 0°<small>先到 45°，再回 0°</small></button>
+      <button data-cmd="RECHARGE"><kbd>3</kbd>③ 恢复 Recharge<small>平滑展开 → 0°</small></button>
+      <button data-cmd="BREATHE"><kbd>B</kbd>聆听呼吸<small>±35° 往复</small></button>
       <button data-cmd="STOP"><kbd>Space</kbd>停止 Stop<small>停在当前位置</small></button>
     </div>
   </section>
@@ -196,15 +176,14 @@ document.querySelectorAll("button[data-cmd]").forEach(b => b.onclick = () => sen
 $("slider").oninput = e => $("sliderVal").textContent = e.target.value;
 $("slider").onchange = e => send(`A${e.target.value}`);
 
-const keys = { "1": "P1", "2": "P2", "3": "P3", "4": "NUDGE", "5": "RECHARGE",
-               "h": "HOME", "s": "SWEEP", "b": "BREATHE", " ": "STOP" };
+const keys = { "1": "OPEN", "2": "RELAX", "3": "RECHARGE", "b": "BREATHE", " ": "STOP" };
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey) return;
   const cmd = keys[e.key.toLowerCase()];
   if (!cmd || !cmdChar) return;
   e.preventDefault();
   const btn = document.querySelector(`button[data-cmd="${cmd}"]`);
-  if (cmd === "SWEEP" && btn?.disabled) return;
+  if (btn?.disabled) return;
   send(cmd);
 });
 

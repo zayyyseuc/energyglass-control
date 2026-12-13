@@ -10,9 +10,11 @@
 //   A<deg>        go to angle smoothly            e.g. A45
 //   P0..P3        preset Full 0 / High 35 / Low 75 / Boundary 130
 //   D<deg>        slow "drain" to angle            e.g. D130
+//   OPEN          opening: MAX (130) -> 0 -> 75
+//   RELAX         45 -> 0
 //   RECHARGE      ease back to 0 over ~4 s
 //   NUDGE         go to boundary, then 2x small bounce (120<->130)
-//   BREATHE       +-5 deg oscillation around current angle until next command
+//   BREATHE       +-35 deg oscillation around current angle until next command
 //   HOME          smooth return to 0
 //   SWEEP         HOME, pause, 0 -> 130, pause, 130 -> 0
 //   STOP          freeze at current angle
@@ -30,6 +32,11 @@ const float PRESETS[4]      = {0, 35, 75, 130};
 const float MOVE_SPEED      = 40;    // deg/s for A / P / HOME
 const float DRAIN_SPEED     = 4;     // deg/s for D (slow energy drain)
 const uint32_t RECHARGE_MS  = 4000;
+const float OPEN_END       = 75;    // OPEN: MAX_ANGLE -> 0 -> OPEN_END
+const float RELAX_FROM     = 45;    // RELAX: RELAX_FROM -> 0
+const uint32_t STEP_PAUSE_MS = 400; // pause between the steps of OPEN / RELAX
+const float BREATHE_AMP    = 35;    // deg, +-amplitude of BREATHE
+const uint32_t BREATHE_PERIOD_MS = 6000;
 const uint32_t DETACH_AFTER = 800;   // ms idle before PWM is cut (stops buzzing)
 // If the twisted rods spring back when the servo goes limp, set this to false:
 // the servo then keeps holding its angle (slight hum, but position stays true).
@@ -150,6 +157,15 @@ void handleCommand(String cmd) {
   } else if (cmd == "HOME") {
     push(MIN_ANGLE, MOVE_SPEED, 0, IN_OUT);
     start(cmd);
+  } else if (cmd == "OPEN") {
+    push(MAX_ANGLE, MOVE_SPEED, 0, IN_OUT, STEP_PAUSE_MS);
+    push(MIN_ANGLE, MOVE_SPEED, 0, IN_OUT, STEP_PAUSE_MS);
+    push(OPEN_END,  MOVE_SPEED, 0, IN_OUT);
+    start(cmd);
+  } else if (cmd == "RELAX") {
+    push(RELAX_FROM, MOVE_SPEED, 0, IN_OUT, STEP_PAUSE_MS);
+    push(MIN_ANGLE,  MOVE_SPEED, 0, IN_OUT);
+    start(cmd);
   } else if (cmd == "RECHARGE") {
     push(MIN_ANGLE, 0, RECHARGE_MS, OUT);
     start(cmd);
@@ -166,8 +182,8 @@ void handleCommand(String cmd) {
     }
     start(cmd);
   } else if (cmd == "BREATHE") {
-    breatheCenter = constrain(current, MIN_ANGLE + 5, MAX_ANGLE - 5);
-    push(breatheCenter, MOVE_SPEED, 0, IN_OUT);   // move into a range where +-5 fits
+    breatheCenter = constrain(current, MIN_ANGLE + BREATHE_AMP, MAX_ANGLE - BREATHE_AMP);
+    push(breatheCenter, MOVE_SPEED, 0, IN_OUT);   // move into a range where +-BREATHE_AMP fits
     start(cmd);
     breathing = true;                              // oscillation starts after the queue ends
   } else if (cmd[0] == 'P' && cmd.length() == 2 && cmd[1] >= '0' && cmd[1] <= '3') {
@@ -235,8 +251,8 @@ void tick() {
   }
 
   if (breathing) {
-    float phase = (now - breatheStartMs) / 3000.0f * 2 * PI;   // 3 s period
-    writeServo(breatheCenter + 5 * sinf(phase));
+    float phase = (float)(now - breatheStartMs) / BREATHE_PERIOD_MS * 2 * PI;
+    writeServo(breatheCenter + BREATHE_AMP * sinf(phase));
     return;
   }
 
