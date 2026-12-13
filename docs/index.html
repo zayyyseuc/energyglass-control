@@ -72,8 +72,8 @@
     <h2>演示流程（按讲稿顺序）</h2>
     <div class="grid">
       <button data-cmd="P1"><kbd>1</kbd>① 开场 High<small>→ 35°</small></button>
-      <button data-cmd="D75"><kbd>2</kbd>② 疲惫 Drain<small>缓慢收紧 → 75°</small></button>
-      <button data-cmd="D130"><kbd>3</kbd>③ 工作消耗<small>缓慢收紧 → 130°</small></button>
+      <button data-cmd="P2"><kbd>2</kbd>② 疲惫 Drain<small>收紧 → 75°</small></button>
+      <button data-cmd="P3"><kbd>3</kbd>③ 工作消耗<small>收紧 → 130°</small></button>
       <button data-cmd="NUDGE"><kbd>4</kbd>④ 触边提示<small>顶住边界</small></button>
       <button data-cmd="RECHARGE"><kbd>5</kbd>⑤ 恢复 Recharge<small>平滑展开 → 0°</small></button>
     </div>
@@ -196,7 +196,7 @@ document.querySelectorAll("button[data-cmd]").forEach(b => b.onclick = () => sen
 $("slider").oninput = e => $("sliderVal").textContent = e.target.value;
 $("slider").onchange = e => send(`A${e.target.value}`);
 
-const keys = { "1": "P1", "2": "D75", "3": "D130", "4": "NUDGE", "5": "RECHARGE",
+const keys = { "1": "P1", "2": "P2", "3": "P3", "4": "NUDGE", "5": "RECHARGE",
                "h": "HOME", "s": "SWEEP", "b": "BREATHE", " ": "STOP" };
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey) return;
