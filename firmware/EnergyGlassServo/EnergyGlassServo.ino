@@ -11,7 +11,7 @@
 //   P0..P3        preset Full 0 / High 35 / Low 75 / Boundary 130
 //   D<deg>        slow "drain" to angle            e.g. D130
 //   OPEN          opening: MAX (130) -> 0 -> 75
-//   RELAX         45 -> 0
+//   RELAX         75 -> 0
 //   RECHARGE      ease back to 0 over ~4 s
 //   NUDGE         go to boundary, then 2x small bounce (120<->130)
 //   BREATHE       +-35 deg oscillation around current angle until next command
@@ -33,7 +33,8 @@ const float MOVE_SPEED      = 40;    // deg/s for A / P / HOME
 const float DRAIN_SPEED     = 4;     // deg/s for D (slow energy drain)
 const uint32_t RECHARGE_MS  = 4000;
 const float OPEN_END       = 75;    // OPEN: MAX_ANGLE -> 0 -> OPEN_END
-const float RELAX_FROM     = 45;    // RELAX: RELAX_FROM -> 0
+const float RELAX_FROM     = 75;    // RELAX: RELAX_FROM -> 0
+const float BOOT_ANGLE     = 130;   // on power-up, move smoothly here so the piece starts closed
 const uint32_t STEP_PAUSE_MS = 400; // pause between the steps of OPEN / RELAX
 const float BREATHE_AMP    = 35;    // deg, +-amplitude of BREATHE
 const uint32_t BREATHE_PERIOD_MS = 6000;
@@ -287,6 +288,11 @@ void setup() {
   stateChar.writeValue(stateString());
   BLE.advertise();
   Serial.println("advertising as Energyglass");
+
+  // Then ease to the starting pose for the show (started after BLE init so the
+  // time spent there does not count as motion progress).
+  push(BOOT_ANGLE, MOVE_SPEED, 0, IN_OUT);
+  start("BOOT");
 }
 
 uint32_t lastTick = 0;
