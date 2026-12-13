@@ -8,13 +8,13 @@
 //
 // Commands (BLE write to CMD characteristic, or type into Serial Monitor @115200, newline-terminated):
 //   A<deg>        go to angle smoothly            e.g. A45
-//   P0..P3        preset Full 0 / High 35 / Low 75 / Boundary 120
-//   D<deg>        slow "drain" to angle            e.g. D120
+//   P0..P3        preset Full 0 / High 35 / Low 75 / Boundary 130
+//   D<deg>        slow "drain" to angle            e.g. D130
 //   RECHARGE      ease back to 0 over ~4 s
-//   NUDGE         go to boundary, then 2x small bounce (110<->120)
+//   NUDGE         go to boundary, then 2x small bounce (120<->130)
 //   BREATHE       +-5 deg oscillation around current angle until next command
 //   HOME          smooth return to 0
-//   SWEEP         HOME, pause, 0 -> 120, pause, 120 -> 0
+//   SWEEP         HOME, pause, 0 -> 130, pause, 130 -> 0
 //   STOP          freeze at current angle
 // State (READ / NOTIFY on STATE characteristic): "angle,target,moving,action"
 
@@ -24,9 +24,9 @@
 
 // ---------- tuning ----------
 const int   SERVO_PIN       = D1;
-const float MIN_ANGLE       = 0;     // soft limits; use 2 / 118 if the mechanism stalls at the ends
-const float MAX_ANGLE       = 120;
-const float PRESETS[4]      = {0, 35, 75, 120};
+const float MIN_ANGLE       = 0;     // soft limits; use 2 / 128 if the mechanism stalls at the ends
+const float MAX_ANGLE       = 130;
+const float PRESETS[4]      = {0, 35, 75, 130};
 const float MOVE_SPEED      = 40;    // deg/s for A / P / HOME
 const float DRAIN_SPEED     = 4;     // deg/s for D (slow energy drain)
 const uint32_t RECHARGE_MS  = 4000;
@@ -36,7 +36,7 @@ const uint32_t DETACH_AFTER = 800;   // ms idle before PWM is cut (stops buzzing
 const bool  DETACH_WHEN_IDLE = true;
 const uint32_t TICK_MS      = 10;
 const uint32_t NOTIFY_MS    = 100;
-// MG90S pulse range. Calibrate if 0/120 deg do not match the mechanism.
+// MG90S pulse range. Calibrate if 0/130 deg do not match the mechanism.
 const int PULSE_MIN_US = 500;   // 0 deg
 const int PULSE_MAX_US = 2500;  // 180 deg
 

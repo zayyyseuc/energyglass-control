@@ -65,7 +65,7 @@
       <div class="meta">目标 <span id="target">--</span>° · <span id="action">idle</span></div>
     </div>
     <div class="track"><div class="fill" id="fill"></div><div class="target" id="targetMark"></div></div>
-    <div class="scale"><span>0° 完全打开 · 满电</span><span>120° 拧紧 · 边界</span></div>
+    <div class="scale"><span>0° 完全打开 · 满电</span><span>130° 拧紧 · 边界</span></div>
   </section>
 
   <section>
@@ -73,7 +73,7 @@
     <div class="grid">
       <button data-cmd="P1"><kbd>1</kbd>① 开场 High<small>→ 35°</small></button>
       <button data-cmd="D75"><kbd>2</kbd>② 疲惫 Drain<small>缓慢收紧 → 75°</small></button>
-      <button data-cmd="D120"><kbd>3</kbd>③ 工作消耗<small>缓慢收紧 → 120°</small></button>
+      <button data-cmd="D130"><kbd>3</kbd>③ 工作消耗<small>缓慢收紧 → 130°</small></button>
       <button data-cmd="NUDGE"><kbd>4</kbd>④ 触边提示<small>顶住边界</small></button>
       <button data-cmd="RECHARGE"><kbd>5</kbd>⑤ 恢复 Recharge<small>平滑展开 → 0°</small></button>
     </div>
@@ -85,7 +85,7 @@
       <button data-cmd="P0">满电 Full<small>0°</small></button>
       <button data-cmd="P1">充足 High<small>35°</small></button>
       <button data-cmd="P2">疲惫 Low<small>75°</small></button>
-      <button data-cmd="P3">边界 Boundary<small>120°</small></button>
+      <button data-cmd="P3">边界 Boundary<small>130°</small></button>
     </div>
   </section>
 
@@ -93,7 +93,7 @@
     <h2>动作 / 保护</h2>
     <div class="grid">
       <button data-cmd="HOME"><kbd>H</kbd>回正 Home<small>平滑回到 0°</small></button>
-      <button data-cmd="SWEEP" data-long><kbd>S</kbd>完整一圈<small>回正 → 120° → 0°</small></button>
+      <button data-cmd="SWEEP" data-long><kbd>S</kbd>完整一圈<small>回正 → 130° → 0°</small></button>
       <button data-cmd="BREATHE"><kbd>B</kbd>聆听呼吸<small>±5° 往复</small></button>
       <button data-cmd="STOP"><kbd>Space</kbd>停止 Stop<small>停在当前位置</small></button>
     </div>
@@ -102,7 +102,7 @@
   <section>
     <h2>手动角度</h2>
     <div class="row">
-      <input type="range" id="slider" min="0" max="120" step="1" value="0">
+      <input type="range" id="slider" min="0" max="130" step="1" value="0">
       <span style="flex:0 0 52px; text-align:right; font-variant-numeric: tabular-nums"><span id="sliderVal">0</span>°</span>
     </div>
     <p class="hint">松手后发送；舵机会以平滑速度走到该角度。</p>
@@ -118,7 +118,7 @@
 const SERVICE_UUID = "a3c10001-6d7e-4f2b-9b1a-2e5f0c8e4b10";
 const CMD_UUID     = "a3c10002-6d7e-4f2b-9b1a-2e5f0c8e4b10";
 const STATE_UUID   = "a3c10003-6d7e-4f2b-9b1a-2e5f0c8e4b10";
-const MAX_ANGLE = 120;
+const MAX_ANGLE = 130;
 
 let device = null, cmdChar = null, writing = Promise.resolve();
 const $ = id => document.getElementById(id);
@@ -196,7 +196,7 @@ document.querySelectorAll("button[data-cmd]").forEach(b => b.onclick = () => sen
 $("slider").oninput = e => $("sliderVal").textContent = e.target.value;
 $("slider").onchange = e => send(`A${e.target.value}`);
 
-const keys = { "1": "P1", "2": "D75", "3": "D120", "4": "NUDGE", "5": "RECHARGE",
+const keys = { "1": "P1", "2": "D75", "3": "D130", "4": "NUDGE", "5": "RECHARGE",
                "h": "HOME", "s": "SWEEP", "b": "BREATHE", " ": "STOP" };
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey) return;
